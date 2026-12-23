@@ -1,0 +1,4 @@
+Prompt Engineer uses Qwen3-0.6B from Qwen, converted to LiteRT-LM by litert-community (dynamic INT8, unmodified).
+https://huggingface.co/litert-community/Qwen3-0.6B
+LiteRT-LM by Google AI Edge https://github.com/google-ai-edge/LiteRT-LM
+These components are licensed under Apache License 2.0, included in Apache-2.0.txt.

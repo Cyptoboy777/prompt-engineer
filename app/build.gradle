@@ -18,4 +18,4 @@ android {
     kotlinOptions { jvmTarget = '17' }
     packaging { resources.excludes += ['META-INF/INDEX.LIST','META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*'] }
 }
-dependencies { implementation 'com.google.ai.edge.litertlm:litertlm-android:0.10.2' }
+dependencies { implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.1' }
