@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prompt-engineer-local"
+version = "0.3.0"
+description = "Turn multilingual ideas into English prompts with local Ollama"
+requires-python = ">=3.10"
+license = "MIT"
+readme = "README.md"
+
+[project.scripts]
+prompt-engineer = "prompt_engineer.core:main"
+prompt-master = "prompt_engineer.core:main"
+
+[tool.setuptools.package-data]
+prompt_engineer = ["index.html"]
+
+[tool.setuptools]
+packages = ["prompt_engineer", "prompt_master"]

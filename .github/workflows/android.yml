@@ -6,8 +6,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -15,10 +19,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.13
+      - run: node tests/editor.cjs && (cd desktop && python -m unittest -v)
       - run: bash model.sh
       - run: gradle :app:assembleDebug --stacktrace
+      - name: Verify APK signature and offline manifest
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Prompt-Engineer.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose Prompt-Engineer.apk
+          "$tools/aapt" dump permissions Prompt-Engineer.apk > permissions.txt
+          cat permissions.txt
+          ! grep -q 'android.permission.INTERNET' permissions.txt
+          unzip -p Prompt-Engineer.apk assets/qwen.litertlm | sha256sum | grep '^c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108'
+          unzip -p Prompt-Engineer.apk assets/studio.html | grep 'Generate English prompt'
+          sha256sum Prompt-Engineer.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Prompt-Engineer
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          compression-level: 0
+          path: |
+            Prompt-Engineer.apk
+            SHA256SUMS
+      - name: Run embedded model on CPU
+        timeout-minutes: 6
+        run: |
+          python -m venv /tmp/model-test
+          /tmp/model-test/bin/pip install litert-lm-api
+          /tmp/model-test/bin/python tests/inference.py
+      - name: Publish installable test build
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-0.4.${GITHUB_RUN_NUMBER}" Prompt-Engineer.apk SHA256SUMS --target "$GITHUB_SHA" --title "Prompt Engineer 0.4 • Android test build ${GITHUB_RUN_NUMBER}" --prerelease --notes "ARM64 Android 9+. Contains Qwen3 0.6B and LiteRT-LM. Runs offline. Debug signature is temporary. Uninstall previous test builds if the signature differs. On-device speech requires Android 12+ and an installed voice pack. No physical device verification."

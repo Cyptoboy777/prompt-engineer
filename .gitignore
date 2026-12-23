@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.litertlm
+*.part
+*.apk
+*.jks
+*.keystore
+__pycache__/
+*.egg-info/
+.idea/

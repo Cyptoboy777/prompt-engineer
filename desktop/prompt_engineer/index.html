@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Engineer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#192f2c;font:15px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:0 5%}header,footer,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #d6dcd6;padding:22px 0;font-size:20px;letter-spacing:-.8px}i{font-style:normal;display:grid;place-items:center;background:#164f45;color:#ddfe88;width:38px;height:38px;border-radius:12px;font-size:25px}small,footer,.hint{font-size:13px;color:#546962;letter-spacing:0}.push{margin-left:auto}h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.055em;line-height:1.08;margin:46px 0 12px}h1 span{color:#237666}p{color:#566962;margin:0 0 28px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}section{min-width:0;border:1px solid #d6dcd6;background:white;border-radius:20px;padding:22px;display:flex;flex-direction:column;box-shadow:0 8px 22px #17392806}section+section{background:#123c36;color:white;border-color:#123c36}section+section small{color:#c3ebba}h2{font-size:18px;letter-spacing:-.4px;margin:0}textarea{display:block;resize:vertical;flex:1;width:100%;min-height:215px;border:0;background:transparent;margin:18px 0;font:16px/1.65 system-ui;color:inherit;padding:4px}textarea::placeholder{color:#73847d}#out::placeholder{color:#abc4bc}button,select{cursor:pointer;background:white;border:1px solid #d3dbd6;color:#22473f;font:600 13px system-ui;padding:9px 12px;border-radius:10px}button:hover{filter:brightness(.93)}button:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #7bad68}#go,#copy{background:#d6fa85;border:none;padding:14px;font-size:15px}#go{margin-top:18px}#copy{flex:1}label{flex:1;font-size:12px;color:#536963}label select{display:block;width:100%;margin-top:5px}.tools{margin-top:14px}.tools button{font-size:12px;padding:6px 9px}footer{padding:20px 0}#msg:not(:empty){background:#fff1d5;padding:14px;border-radius:12px;margin:16px 0}#model{max-width:145px} @media(max-width:750px){.grid{grid-template-columns:1fr}header{gap:8px}h1{margin-top:28px}section{padding:16px}textarea{min-height:160px}header small{display:none}}
+@media(max-width:750px){
+main{padding:0 14px 30px}header{display:grid;grid-template-columns:38px 1fr 46px;gap:7px}
+header b{grid-column:2/4}header small{display:block;grid-column:1/2;font-size:0}
+header small:before{content:'Local';font-size:12px}
+#model{width:100%;max-width:none}button,select,summary{min-height:44px}summary{padding:10px 0}
+textarea{font-size:16px;min-height:146px}#out{min-height:240px}section{padding:15px}
+h1{font-size:32px;margin:22px 0 8px}p{font-size:14px;margin-bottom:18px}
+footer .push{display:none}.tools{gap:6px}.tools span{width:100%}
+}
+</style>
+<main><header><i>✦</i><b>Prompt Engineer</b><small class="push" id="state">Checking Ollama…</small><select id="model" aria-label="Local model"><option>Local model</option></select><button id="refresh" aria-label="Refresh models">↻</button></header>
+<h1>Your idea, <span>expert prompt.</span></h1><p>Mee idea mee matallo rayandi. English prompt ni copy chesi AI lo paste cheyandi.<br>Describe your goal in your own words. Copy the English prompt into your AI tool.</p>
+<div role="status" id="msg"></div>
+<div class="grid"><section><div class="row"><h2>Your idea</h2><small class="push">Any language</small><button id="clear">Clear</button></div>
+<textarea id="idea" aria-label="Your idea" placeholder="Naku oka website build chese prompt ivvu" autocomplete="off" spellcheck="false"></textarea>
+<details><summary style="cursor:pointer;margin-bottom:10px">Options · Optional</summary><div class="row"><label>Task<select id="mode"><option>Auto</option></select></label><label>Detail<select id="length"><option>Brief</option><option selected>Balanced</option><option>Detailed</option></select></label></div></details>
+<button disabled id="go">✦ &nbsp; Generate prompt</button></section>
+<section><div class="row"><h2>Professional prompt</h2><small class="push">English</small></div>
+<textarea id="out" aria-label="Professional prompt" placeholder="Your editable English prompt will appear here." spellcheck="false" autocomplete="off"></textarea>
+<div class="row"><button id="copy" disabled>Copy prompt</button><button id="save" disabled>Save .txt</button><button id="share" hidden>Share</button></div></section></div>
+<div class="tools"><span class="hint">Try an idea</span><button>Website · Roman Telugu</button><button>తెలుగు</button><button>हिन्दी</button><button>Español</button></div>
+<footer>Local processing · No app history<span class="push">Ctrl / ⌘ + Enter to generate</span></footer></main>
+<script>
+const $=id=>document.getElementById(id), idea=$('idea'),out=$('out'),go=$('go'),msg=$('msg'),model=$('model')
+let ready=false,busy=false
+function sync(){
+ go.disabled=busy||!idea.value.trim()
+ $('copy').disabled=$('share').disabled=$('save').disabled=busy||!out.value.trim()
+}
+async function api(path,options){
+ const r=await fetch(path,options), data=await r.json()
+ if(!r.ok)throw Error(data.error)
+ return data
+}
+async function refresh(){
+ ready=false;sync();msg.textContent='';$('refresh').disabled=true
+ model.replaceChildren()
+ try{
+ const d=await api('/models')
+ $('mode').replaceChildren(...d.modes.map(x=>new Option(x)))
+ model.replaceChildren(...d.models.map(x=>new Option(x)))
+ ready=!!d.models.length
+ if(!ready)msg.textContent='Run Setup.cmd or type ollama pull qwen3:4b in a terminal, then refresh ↻.'
+ }catch(e){msg.textContent=e.message}
+ if(!ready)msg.textContent+=' Try the Roman Telugu website example without a model.'
+ $('state').textContent=ready?'● Local model':'Setup needed'
+ $('refresh').disabled=false;sync()
+}
+$('refresh').onclick=refresh
+idea.oninput=out.oninput=sync
+$('clear').onclick=()=>{idea.value=out.value='';idea.focus();sync();if(ready)msg.textContent=''}
+const examples=['Naku oka website build chese prompt ivvu','నా బేకరీ కోసం తెలుగులో మూడు ఇన్‌స్టాగ్రామ్ క్యాప్షన్లు రాయాలి.','मुझे 30 सेकंड की एक विज्ञान रील की स्क्रिप्ट चाहिए।','Diseña un cartel minimalista para una cafetería junto al mar.']
+document.querySelectorAll('.tools button').forEach((b,i)=>b.onclick=()=>{if(idea.value&&!confirm('Replace your current idea?'))return;idea.value=examples[i];idea.focus();sync()})
+go.onclick=async()=>{
+ busy=true;sync();msg.textContent='';go.textContent='Generating locally…'
+ const controls=document.querySelectorAll('select,#refresh,#clear,.tools button,textarea')
+ controls.forEach(c=>c.disabled=true)
+ try{
+ const d=await api('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idea:idea.value,model:model.value||"qwen3:4b",mode:$('mode').value,length:$('length').value})})
+ if(d.source==='starter')msg.textContent='Offline website template · AI lo paste cheyandi. Adigina vivaralu Telugu lo cheppandi.'
+ out.value=d.prompt;out.scrollTop=0
+ if(innerWidth<=750){out.style.height=Math.min(560,Math.max(240,out.scrollHeight+12))+'px';out.scrollIntoView({block:'center'})}
+ }catch(e){msg.textContent=e.message+(out.value?' Previous prompt retained.':'')}
+ finally{controls.forEach(c=>c.disabled=false);busy=false;go.textContent='✦ Generate prompt';sync()}
+}
+document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();go.click()}}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.value);$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy prompt',1500)}catch{out.select();msg.textContent='Use your device’s Copy command.'}}
+if(typeof navigator!=='undefined' && navigator.share){
+ $('share').hidden=false
+ $('share').onclick=async()=>{try{await navigator.share({text:out.value})}catch(e){if(e.name!=='AbortError')msg.textContent='Share unavailable. Use Copy prompt.'}}
+}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.value],{type:'text/plain'}));a.download='professional-prompt.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+refresh()
+</script></html>
